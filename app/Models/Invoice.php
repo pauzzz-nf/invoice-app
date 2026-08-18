@@ -22,15 +22,11 @@ final class Invoice extends Model
         'due_date' => 'date',
         'sent_at' => 'datetime',
         'metadata' => 'array',
-        'total_amount' => MoneyCast::class, // Penting!
+        'total_amount' => MoneyCast::class,
     ];
-
-    // --- LOGIC IMMUTABILITY ---
     protected static function booted(): void
     {
         static::updating(function (self $invoice) {
-            // Jika status sebelumnya BUKAN Draft, maka invoice terkunci.
-            // Kecuali kita cuma mau update statusnya aja (misal dari Sent -> Paid).
             if ($invoice->getOriginal('status') !== InvoiceStatus::Draft) {
                 if ($invoice->isDirty(['total_amount', 'client_id', 'issue_date'])) {
                     throw new Exception('Invoice sudah dikirim dan tidak bisa diedit lagi!');
@@ -38,7 +34,6 @@ final class Invoice extends Model
             }
         });
 
-        // Hapus item juga dilarang kalau bukan draft
         static::deleting(function (self $invoice) {
              if ($invoice->status !== InvoiceStatus::Draft) {
                  throw new Exception('Invoice yang sudah aktif tidak boleh dihapus.');
@@ -54,11 +49,9 @@ final class Invoice extends Model
 
     public function getBalanceAttribute(): Money
     {
-        // Hitung total yang sudah dibayar
         $paidAmount = $this->payments->sum('amount');
         $paidMoney = Money::ofMinor((int) $paidAmount, $this->currency ?? 'IDR');
 
-        // Total Tagihan - Sudah Dibayar
         if ($this->total_amount) {
              return $this->total_amount->minus($paidMoney);
         }
