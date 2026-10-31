@@ -2,8 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\Product;
 use App\Observers\InvoiceObserver;
+use App\Policies\ClientPolicy;
+use App\Policies\InvoicePolicy;
+use App\Policies\ProductPolicy;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -22,5 +28,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Invoice::observe(InvoiceObserver::class);
+
+        Gate::policy(Invoice::class, InvoicePolicy::class);
+        Gate::policy(Client::class, ClientPolicy::class);
+        Gate::policy(Product::class, ProductPolicy::class);
     }
 }

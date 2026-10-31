@@ -12,6 +12,13 @@ class EditInvoice extends EditRecord
 {
     protected static string $resource = InvoiceResource::class;
 
+    protected function authorizeAccess(): void
+    {
+        parent::authorizeAccess();
+
+        abort_unless($this->getRecord()->isEditable(), 403, 'Invoice sudah dikirim dan tidak bisa diedit.');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

@@ -32,6 +32,10 @@ class InvoiceResource extends Resource
                             ->relationship('client', 'name')
                             ->searchable()
                             ->preload()
+                            ->createOptionForm([
+                                Forms\Components\TextInput::make('name')->required(),
+                                Forms\Components\TextInput::make('email')->email(),
+                            ])
                             ->required(),
                         Forms\Components\DatePicker::make('issue_date')
                             ->default(now())
@@ -53,7 +57,7 @@ class InvoiceResource extends Resource
                             ->schema([
                                 Forms\Components\Select::make('product_id')
                                     ->label('Product')
-                                    ->options(Product::all()->pluck('name', 'id'))
+                                    ->options(fn () => Product::query()->pluck('name', 'id'))
                                     ->searchable()
                                     ->live()
                                     ->afterStateUpdated(function (Get $get, Set $set, ?string $state) {
@@ -131,7 +135,8 @@ class InvoiceResource extends Resource
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->visible(fn (Invoice $record) => $record->isEditable()),
             ]);
     }
 

@@ -21,7 +21,26 @@ class InvoiceObserver
             $invoice->status === InvoiceStatus::Sent &&
             empty($invoice->invoice_number)
         ) {
-            $invoice->invoice_number = $this->generator->generate();
+            $invoice->invoice_number = $this->generator->generate($invoice->company);
+
+            $metadata = $invoice->metadata ?? [];
+
+            // Simpan snapshot client di metadata untuk immutability
+            if (empty($metadata['client_snapshot']) && $invoice->client) {
+                $metadata['client_snapshot'] = $invoice->client->only([
+                    'id', 'name', 'email', 'phone', 'vat_number', 'address', 'city', 'postal_code', 'pic_name',
+                ]);
+            }
+
+            // Simpan snapshot company di metadata untuk immutability
+            if (empty($metadata['company_snapshot']) && $invoice->company) {
+                $metadata['company_snapshot'] = $invoice->company->only([
+                    'id', 'name', 'legal_name', 'email', 'phone', 'npwp', 'address', 'city', 'postal_code',
+                    'bank_name', 'bank_account_number', 'bank_account_holder', 'bank_branch',
+                ]);
+            }
+
+            $invoice->metadata = $metadata;
         }
     }
 }

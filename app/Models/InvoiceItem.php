@@ -8,13 +8,17 @@ use App\Casts\MoneyCast;
 use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 final class InvoiceItem extends Model
 {
+    use SoftDeletes;
+
     protected $guarded = [];
 
     protected $casts = [
         'unit_price' => MoneyCast::class,
+        'discount_percent' => 'float',
         'subtotal' => MoneyCast::class,
     ];
 

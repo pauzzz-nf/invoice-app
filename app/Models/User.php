@@ -38,11 +38,35 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
-    protected function casts(): array
+    public function companies(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
+        return $this->hasMany(Company::class);
+    }
+
+    public function currentCompany(): ?Company
+    {
+        $companyId = session('current_company_id');
+        if ($companyId) {
+            $company = $this->companies()->find($companyId);
+            if ($company) {
+                return $company;
+            }
+        }
+
+        $first = $this->companies()->first();
+        if ($first) {
+            session(['current_company_id' => $first->id]);
+            return $first;
+        }
+
+        // Auto-create default company for user if none exists
+        $newCompany = $this->companies()->create([
+            'name' => $this->name . ' Enterprise',
+            'email' => $this->email,
+            'invoice_prefix' => 'INV',
+            'default_tax_rate' => 11.00,
+        ]);
+        session(['current_company_id' => $newCompany->id]);
+        return $newCompany;
     }
 }

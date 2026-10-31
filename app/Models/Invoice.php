@@ -11,9 +11,12 @@ use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 final class Invoice extends Model
 {
+    use SoftDeletes;
+
     protected $guarded = [];
 
     protected $casts = [
@@ -22,6 +25,10 @@ final class Invoice extends Model
         'due_date' => 'date',
         'sent_at' => 'datetime',
         'metadata' => 'array',
+        'tax_rate' => 'float',
+        'subtotal_amount' => MoneyCast::class,
+        'discount_amount' => MoneyCast::class,
+        'tax_amount' => MoneyCast::class,
         'total_amount' => MoneyCast::class,
     ];
     protected static function booted(): void
@@ -49,17 +56,22 @@ final class Invoice extends Model
 
     public function getBalanceAttribute(): Money
     {
-        $paidAmount = $this->payments->sum('amount');
-        $paidMoney = Money::ofMinor((int) $paidAmount, $this->currency ?? 'IDR');
+        $paidAmount = (int) $this->payments()->sum('amount');
+        $paidMoney = Money::ofMinor($paidAmount, $this->currency ?? 'IDR');
 
         if ($this->total_amount) {
              return $this->total_amount->minus($paidMoney);
         }
 
-        return Money::ofMinor(0, 'IDR');
+        return Money::ofMinor(0, $this->currency ?? 'IDR');
     }
 
     // --- RELATIONS ---
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);

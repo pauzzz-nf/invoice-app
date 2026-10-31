@@ -19,7 +19,8 @@ class ViewInvoice extends ViewRecord
                 ->url(fn () => route('invoices.pdf.download', $this->record))
                 ->openUrlInNewTab(),
 
-            Actions\EditAction::make(),
+            Actions\EditAction::make()
+                ->visible(fn () => $this->record->isEditable()),
         ];
     }
 }
